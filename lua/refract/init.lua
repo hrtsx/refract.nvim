@@ -1,6 +1,11 @@
 local M = {}
 local config = {}
 
+-- Release tag to fetch the prebuilt binary from. Pinned because the published
+-- releases are prereleases, which GitHub's /releases/latest/ endpoint skips.
+-- Override with require("refract").setup({ version = "v..." }).
+local RELEASE_TAG = "v0.1.0-rc.1"
+
 -- Returns the binary path to use, in priority order:
 -- 1. user-configured path
 -- 2. refract in PATH
@@ -16,9 +21,10 @@ end
 -- Called by lazy.nvim's `build` hook, or manually via :lua require("refract").install()
 function M.install()
   local uname = vim.uv.os_uname()
-  local os = uname.sysname == "Darwin" and "macos" or "linux"
+  local os_name = uname.sysname == "Darwin" and "macos" or "linux"
   local arch = (uname.machine == "arm64" or uname.machine == "aarch64") and "aarch64" or "x86_64"
-  local url = ("https://github.com/hrtsx/refract/releases/latest/download/refract-%s-%s"):format(arch, os)
+  local tag = config.version or RELEASE_TAG
+  local url = ("https://github.com/hrtsx/refract/releases/download/%s/refract-%s-%s"):format(tag, arch, os_name)
   local dir = vim.fn.stdpath("data") .. "/refract/bin"
   local dest = dir .. "/refract"
   vim.fn.mkdir(dir, "p")
@@ -34,6 +40,7 @@ end
 function M.setup(opts)
   config = vim.tbl_deep_extend("force", {
     path = nil,             -- override binary path
+    version = nil,          -- release tag to download (defaults to pinned RELEASE_TAG)
     init_options = {},      -- passed to LSP initializationOptions
     filetypes = { "ruby", "eruby", "haml" },
   }, opts or {})
